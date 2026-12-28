@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menu mockups</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; color: var(--foreground, #1d1d1f); }
+  h2 { font-size: 15px; font-weight: 600; margin: 28px 0 4px; }
+  h2:first-child { margin-top: 0; }
+  p.note { margin: 0 0 12px; color: var(--muted-foreground, #6e6e73); max-width: 62ch; }
+  .desk { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 20px; padding: 0 20px 24px; border-radius: 12px; background: linear-gradient(160deg, #35506e, #7a6a80 55%, #c98d6b); }
+  .col { display: flex; flex-direction: column; align-items: center; }
+  .bar { align-self: stretch; height: 26px; margin: 0 -10px 8px; display: flex; align-items: center; justify-content: center; gap: 14px; color: #fff; font-size: 12px; font-weight: 500; }
+  .bar .on { background: rgba(255,255,255,.28); border-radius: 5px; padding: 3px 7px; display: flex; }
+  .bar svg { width: 17px; height: 14px; display: block; }
+
+  /* The mockups keep macOS light colours in both chat themes. */
+  .panel, .menu { color: #1d1d1f; background: rgba(246,246,248,.94); box-shadow: 0 0 0 .5px rgba(0,0,0,.2), 0 12px 32px rgba(0,0,0,.32); }
+  .panel { width: 290px; border-radius: 16px; padding: 14px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; }
+  .head { gap: 10px; justify-content: flex-start; margin-bottom: 12px; }
+  .head .glyph { width: 34px; height: 34px; border-radius: 50%; background: #0a6cff; color: #fff; display: grid; place-items: center; flex: none; }
+  .head .glyph.off { background: #c7c7cc; }
+  .head .glyph.warn { background: #d95d00; }
+  .head svg { width: 19px; height: 16px; }
+  .head b { display: block; font-size: 13px; font-weight: 600; line-height: 1.25; }
+  .head span { font-size: 11px; color: #636366; }
+  .head .switch { margin-left: auto; }
+  .switch { width: 34px; height: 20px; border-radius: 10px; background: #0a6cff; position: relative; flex: none; }
+  .switch::after { content: ""; position: absolute; right: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+  .label { font-size: 11px; font-weight: 600; color: #636366; margin: 10px 0 5px; }
+  .seg { display: flex; background: rgba(0,0,0,.075); border-radius: 8px; padding: 2px; }
+  .seg div { flex: 1; text-align: center; padding: 4px 0; border-radius: 6px; font-size: 12px; }
+  .seg .sel { background: #fff; font-weight: 500; box-shadow: 0 1px 2px rgba(0,0,0,.18); }
+  .hint { font-size: 11px; color: #636366; margin: 6px 0 0; }
+  hr { border: 0; border-top: .5px solid rgba(0,0,0,.16); margin: 12px 0 6px; }
+  .value { color: #636366; }
+  .btn { display: inline-block; background: #0a6cff; color: #fff; font-weight: 500; font-size: 12px; padding: 5px 12px; border-radius: 7px; }
+
+  .menu { width: 262px; border-radius: 11px; padding: 5px; font-size: 13px; }
+  .menu div { padding: 3px 10px 3px 24px; border-radius: 6px; position: relative; display: flex; justify-content: space-between; }
+  .menu .title { font-weight: 600; padding-left: 10px; }
+  .menu .sub { font-size: 11px; color: #636366; padding: 0 10px 4px; }
+  .menu .sect { font-size: 11px; font-weight: 600; color: #636366; padding-left: 10px; }
+  .menu .hover { background: #0a6cff; color: #fff; }
+  .menu .check::before { content: "\2713"; position: absolute; left: 9px; }
+  .menu hr { margin: 5px 10px; }
+  .menu kbd { font: inherit; opacity: .55; }
+
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 520px; }
+  th, td { text-align: left; vertical-align: top; padding: 7px 14px 7px 0; border-bottom: 1px solid var(--border, #d2d2d7); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted-foreground, #6e6e73); }
+  td:nth-child(2) { white-space: nowrap; font-weight: 500; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="screens" viewBox="0 0 20 16"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M6.5 3.5V2a1 1 0 0 1 1-1H18a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-2"/><rect x="1" y="5" width="12" height="7.5" rx="1"/><path d="M4.5 15h5"/></g></symbol>
+</svg>
+
+<h2>A or B</h2>
+<p class="note">Both do the same job. A shows the picture mode and live status at a glance. B looks like every other Mac menu and takes less work. The CPU figure is a placeholder, not a measurement.</p>
+<div class="desk">
+  <div class="col">
+    <div class="bar">A. Panel <span class="on"><svg><use href="#screens"/></svg></span></div>
+    <div class="panel">
+      <div class="row head"><span class="glyph"><svg><use href="#screens"/></svg></span><div><b>BenQ GC2870</b><span>1920 &times; 1080, 60 Hz</span></div><div class="switch"></div></div>
+      <div class="label">Picture</div>
+      <div class="seg"><div class="sel">Auto</div><div>Sharpest</div><div>Smoothest</div></div>
+      <p class="hint">Exact pixels now, using 4% CPU. Compresses only for full-screen video.</p>
+      <div class="label">Use as</div>
+      <div class="seg"><div class="sel">Extended display</div><div>Mirror</div></div>
+      <hr>
+      <div class="row"><span>Rotation</span><span class="value">Standard &#8964;</span></div>
+      <div class="row"><span>Open at login</span><span class="switch"></span></div>
+      <hr>
+      <div class="row"><span>Display Settings&hellip;</span><span class="value">&#8984;,</span></div>
+      <div class="row"><span>Quit</span><span class="value">&#8984;Q</span></div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="bar">B. Standard menu <span class="on"><svg><use href="#screens"/></svg></span></div>
+    <div class="menu">
+      <div class="title">BenQ GC2870</div>
+      <div class="sub">1920 &times; 1080, 60 Hz</div>
+      <hr>
+      <div class="sect">Picture</div>
+      <div class="check hover">Auto</div>
+      <div>Sharpest</div>
+      <div>Smoothest</div>
+      <hr>
+      <div>Mirror Displays</div>
+      <div>Rotation<span>&#8250;</span></div>
+      <div>Turn Off Display</div>
+      <hr>
+      <div class="check">Open at Login</div>
+      <div>Display Settings&hellip;<kbd>&#8984;,</kbd></div>
+      <div>Quit<kbd>&#8984;Q</kbd></div>
+    </div>
+  </div>
+</div>
+
+<h2>When something is wrong</h2>
+<p class="note">Shown in style A. Each state says what to do next.</p>
+<div class="desk">
+  <div class="col">
+    <div class="bar">Dongle unplugged</div>
+    <div class="panel"><div class="row head" style="margin:0"><span class="glyph off"><svg><use href="#screens"/></svg></span><div><b>No dongle connected</b><span>Plug it in and the display comes back.</span></div></div></div>
+  </div>
+  <div class="col">
+    <div class="bar">First launch</div>
+    <div class="panel"><div class="row head"><span class="glyph warn"><svg><use href="#screens"/></svg></span><div><b>Allow Screen Recording</b><span>macOS needs this before the app can send your desktop to the BenQ.</span></div></div><span class="btn">Open System Settings</span></div>
+  </div>
+</div>
+
+<h2>Every item in the current InstantView menu</h2>
+<div class="wrap"><table>
+  <tr><th>Item</th><th>My pick</th><th>Why</th></tr>
+  <tr><td>Mirror Displays</td><td>Keep</td><td>Shown as "Use as".</td></tr>
+  <tr><td>Display Settings</td><td>Keep</td><td>Opens the macOS pane for arranging screens.</td></tr>
+  <tr><td>Disable HiDPI</td><td>Drop</td><td>The BenQ is 1080p. HiDPI modes get scaled, which softens text.</td></tr>
+  <tr><td>Disconnect Display</td><td>Keep</td><td>The switch at the top.</td></tr>
+  <tr><td>Pop-up Window at Plugin</td><td>Drop</td><td>The display just connects.</td></tr>
+  <tr><td>Display before Login</td><td>Later</td><td>Needs an admin install and separate login-screen testing.</td></tr>
+  <tr><td>Unlock Mac with Apple Watch</td><td>Automatic</td><td>We'd stop capturing while the Mac is locked, which should make this work without a setting.</td></tr>
+  <tr><td>Display Sleep in Clamshell</td><td>Automatic</td><td>Follow the Mac's own sleep setting.</td></tr>
+  <tr><td>Display Rotation</td><td>Keep</td><td></td></tr>
+  <tr><td>Auto Update</td><td>Drop</td><td>Only useful if other people install it.</td></tr>
+  <tr><td>Support</td><td>Drop</td><td>It collects logs to send to Silicon Motion.</td></tr>
+  <tr><td>Remove Application</td><td>Drop</td><td>Drag the app to the Trash.</td></tr>
+  <tr><td>Quit</td><td>Keep</td><td></td></tr>
+</table></div>
+</body>
+</html>
