@@ -53,7 +53,7 @@ more noise on top.
 
 Measured on an M1 MacBook Pro with one 1080p 60 Hz monitor:
 
-| | |
+| What | Result |
 | --- | --- |
 | Dragging a large window | 60 frames a second |
 | CPU, quiet desktop | about 1% of one core |
