@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "instant-view",
+    name: "exact-view",
     platforms: [.macOS(.v15)],
     targets: [
         // Packet layouts only. No I/O, so every byte offset can be tested.
@@ -23,7 +23,7 @@ let package = Package(
             linkerSettings: [.linkedFramework("ScreenCaptureKit"), .linkedFramework("CoreVideo")]
         ),
         .executableTarget(
-            name: "InstantView",
+            name: "ExactView",
             dependencies: ["DisplayCore", "SM768USB"],
             swiftSettings: [.swiftLanguageMode(.v5)],
             linkerSettings: [.linkedFramework("ServiceManagement")]

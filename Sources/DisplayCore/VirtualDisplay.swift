@@ -14,7 +14,7 @@ final class VirtualDisplay {
             throw SessionError.virtualDisplay("this version of macOS has no virtual display support")
         }
         let descriptor = CGVirtualDisplayDescriptor()
-        descriptor.queue = DispatchQueue(label: "instant-view.virtual-display")
+        descriptor.queue = DispatchQueue(label: "exact-view.virtual-display")
         descriptor.name = monitor.name
         descriptor.vendorID = monitor.vendorID
         descriptor.productID = monitor.productID

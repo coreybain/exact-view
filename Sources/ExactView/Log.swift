@@ -1,9 +1,9 @@
 import Foundation
 
-/// Appends to ~/Library/Logs/Instant View.log, and starts again past 1 MB.
+/// Appends to ~/Library/Logs/Exact View.log, and starts again past 1 MB.
 @MainActor
 enum Log {
-    private static let url = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Logs/Instant View.log")
+    private static let url = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Logs/Exact View.log")
 
     static func write(_ message: String) {
         let line = Data("\(Date().formatted(.iso8601)) \(message)\n".utf8)

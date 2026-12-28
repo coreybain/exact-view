@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 @main
-struct InstantViewApp: App {
+struct ExactViewApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
     var body: some Scene {
@@ -10,7 +10,7 @@ struct InstantViewApp: App {
             MenuPanel(controller: delegate.controller)
         } label: {
             Image(systemName: delegate.controller.status.menuBarSymbol)
-                .accessibilityLabel("Instant View")
+                .accessibilityLabel("Exact View")
         }
         .menuBarExtraStyle(.window)
     }

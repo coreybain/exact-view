@@ -7,15 +7,15 @@ import Testing
 /// change detection, packets. Adds a screen to this Mac for a few seconds and
 /// needs Screen Recording permission, so it only runs when asked:
 ///
-///     INSTANTVIEW_LIVE=1 swift test --filter LiveCapture
-@Suite(.enabled(if: ProcessInfo.processInfo.environment["INSTANTVIEW_LIVE"] == "1"))
+///     EXACTVIEW_LIVE=1 swift test --filter LiveCapture
+@Suite(.enabled(if: ProcessInfo.processInfo.environment["EXACTVIEW_LIVE"] == "1"))
 struct LiveCaptureTests {
     @MainActor @Test func everyWindowArrivesWithExactPixels() async throws {
         let session = CGSessionCopyCurrentDictionary() as? [String: Any]
         try #require(session?["CGSSessionScreenIsLocked"] == nil, "unlock this Mac first: macOS hides windows while locked")
         let mode = DisplayMode(width: 1920, height: 1080, refreshRate: 60)
         var monitor = try #require(MonitorInfo(edid: MonitorInfoTests().edid))
-        monitor.name = "Instant View test"
+        monitor.name = "Exact View test"
         monitor.serialNumber = 999_001
         let display = try VirtualDisplay(monitor: monitor, mode: mode)
         let dongle = FakeDongle(width: mode.width, height: mode.height)

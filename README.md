@@ -2,7 +2,7 @@
   <img src="assets/icon.svg" width="96" height="96" alt="">
 </p>
 
-<h1 align="center">Instant View</h1>
+<h1 align="center">Exact View</h1>
 
 <p align="center">
   A Mac menu bar app that runs an extra monitor through a Silicon Motion SM768 USB dongle.<br>
@@ -91,11 +91,11 @@ So far it has run on **one dongle, one monitor and one Mac**. Here is what to ex
 There's no ready-made download yet, so you need Xcode to build it.
 
 ```sh
-git clone https://github.com/coreybain/instant-view.git
-cd instant-view
+git clone https://github.com/coreybain/exact-view.git
+cd exact-view
 scripts/package.sh
-cp -R "dist/Instant View.app" /Applications/
-open "/Applications/Instant View.app"
+cp -R "dist/Exact View.app" /Applications/
+open "/Applications/Exact View.app"
 ```
 
 1. Quit InstantView first and stop it opening at login. Only one app can use the dongle.
@@ -158,7 +158,7 @@ apps, run this, and open an issue with the output, your dock's name and your mac
 swift run -c release sm768-probe info
 ```
 
-If something goes wrong, add the log from `~/Library/Logs/Instant View.log`.
+If something goes wrong, add the log from `~/Library/Logs/Exact View.log`.
 
 ## Working on the code
 
@@ -169,7 +169,7 @@ If something goes wrong, add the log from `~/Library/Logs/Instant View.log`.
 | `Sources/SM768Protocol` | Packet layouts |
 | `Sources/SM768USB` | Talking to the dongle |
 | `Sources/DisplayCore` | Extra screen, capture, change detection and sending |
-| `Sources/InstantView` | The menu bar app |
+| `Sources/ExactView` | The menu bar app |
 | `Sources/sm768-probe` | Command line tool for testing a real dongle |
 
 ## See also
@@ -177,6 +177,10 @@ If something goes wrong, add the log from `~/Library/Logs/Instant View.log`.
 [OpenSM768](https://github.com/IsraelAraujo70/open-sm768) drives the same chip using the
 Mac's hardware JPEG encoder. It uses less CPU during full-screen motion and supports two
 monitors, with half the colour detail all the time. If you need the second monitor, try that one.
+
+## Licence
+
+[MIT](LICENSE). You can use, change and share the code, as long as you keep the licence with it.
 
 ---
 

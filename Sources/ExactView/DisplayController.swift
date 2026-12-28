@@ -253,7 +253,7 @@ final class DisplayController {
         while let worker { await worker.value }
     }
 
-    /// For tuning: `defaults write com.coreybaines.instant-view logStatistics -bool true`
+    /// For tuning: `defaults write com.coreybaines.exact-view logStatistics -bool true`
     private func logStatistics() {
         guard UserDefaults.standard.bool(forKey: "logStatistics"), let session else { return }
         let (frames, video, bytes) = session.takeStatistics()

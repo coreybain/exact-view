@@ -19,7 +19,7 @@ final class PictureGate: @unchecked Sendable {
     private let monitor: Monitor
     private let onFailure: (Error) -> Void
     /// Power commands run here, in the order they were decided.
-    private let queue = DispatchQueue(label: "instant-view.power", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "exact-view.power", qos: .userInitiated)
 
     private let lock = NSLock()
     private var isAllowed = false

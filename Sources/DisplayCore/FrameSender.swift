@@ -117,7 +117,7 @@ final class FrameSender: @unchecked Sendable {
         changed = TileMap(width: mode.width, height: mode.height)
         shadow = .allocate(byteCount: mode.width * mode.height * 4, alignment: 16)
         let thread = Thread { [self] in run() }
-        thread.name = "instant-view.sender"
+        thread.name = "exact-view.sender"
         thread.qualityOfService = .userInteractive
         thread.start()
     }

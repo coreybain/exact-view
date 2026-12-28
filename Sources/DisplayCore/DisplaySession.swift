@@ -180,7 +180,7 @@ public final class DisplaySession: @unchecked Sendable {
                 }
             }
         }
-        thread.name = "instant-view.monitor-watch"
+        thread.name = "exact-view.monitor-watch"
         thread.start()
     }
 

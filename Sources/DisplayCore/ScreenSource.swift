@@ -50,7 +50,7 @@ final class CaptureOutput {
     /// Changed areas in pixels. Nil means treat everything as changed.
     typealias FrameHandler = (CVPixelBuffer, [CGRect]?) -> Void
 
-    let queue = DispatchQueue(label: "instant-view.capture", qos: .userInteractive)
+    let queue = DispatchQueue(label: "exact-view.capture", qos: .userInteractive)
     private let onFrame: FrameHandler
     /// Called with true when macOS blanks or suspends the display, and with
     /// false just before the first frame after that.
