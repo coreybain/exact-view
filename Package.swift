@@ -24,7 +24,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "ExactView",
-            dependencies: ["DisplayCore", "SM768USB"],
+            dependencies: ["DisplayCore", "SM768Protocol", "SM768USB"],
             swiftSettings: [.swiftLanguageMode(.v5)],
             linkerSettings: [.linkedFramework("ServiceManagement")]
         ),

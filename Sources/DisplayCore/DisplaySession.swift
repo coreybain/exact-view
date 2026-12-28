@@ -25,17 +25,29 @@ public final class ExtraScreen: @unchecked Sendable {
     let display: VirtualDisplay
     let monitor: MonitorInfo
     let mode: DisplayMode
+    public let hiDPI: Bool
 
-    init(monitor: MonitorInfo, mode: DisplayMode) throws {
-        display = try VirtualDisplay(monitor: monitor, mode: mode)
-        (self.monitor, self.mode) = (monitor, mode)
+    init(monitor: MonitorInfo, mode: DisplayMode, hiDPI: Bool, mirrored: Bool) throws {
+        display = try VirtualDisplay(monitor: monitor, mode: mode, hiDPI: hiDPI)
+        (self.monitor, self.mode, self.hiDPI) = (monitor, mode, hiDPI)
+        if mirrored { display.setMirrored(true) }
     }
+
+    /// The screen whose picture shows here. While mirroring, that is another one.
+    public var visibleID: CGDirectDisplayID {
+        let source = CGDisplayMirrorsDisplay(display.id)
+        return source == kCGNullDirectDisplay ? display.id : source
+    }
+    /// Whether this screen and another show the same picture.
+    public var isMirrored: Bool { display.isMirrored }
+    /// Takes up to 2 seconds. Don't call it on the main thread.
+    public func setMirrored(_ mirrored: Bool) { display.setMirrored(mirrored) }
 }
 
 /// One running connection from a virtual display to the monitor on the dongle.
 ///
 /// It opens with the monitor off. Call allowPicture() and then resume() to show
-/// something. Call resume(), pause() and stop() one at a time.
+/// something. Call resume(), recapture(), pause() and stop() one at a time.
 public final class DisplaySession: @unchecked Sendable {
     public var monitor: MonitorInfo { screen.monitor }
     public var mode: DisplayMode { screen.mode }
@@ -48,16 +60,17 @@ public final class DisplaySession: @unchecked Sendable {
     private let gate: PictureGate
     private let ending: Ending
     private var source: ScreenSource?
+    private var capturedLayout: VirtualDisplay.Layout?
 
     /// `onEnd` is called once if the session later fails by itself. Call stop()
     /// after that too. `previous` is used again if the same monitor is back.
-    public static func open(reusing previous: ExtraScreen?, onEnd: @escaping @Sendable (Error) -> Void) async throws -> DisplaySession {
-        let session = try await onBlockingQueue { try DisplaySession(reusing: previous, ending: Ending(onEnd)) }
+    public static func open(reusing previous: ExtraScreen?, hiDPI: Bool, mirrored: Bool, onEnd: @escaping @Sendable (Error) -> Void) async throws -> DisplaySession {
+        let session = try await onBlockingQueue { try DisplaySession(reusing: previous, hiDPI: hiDPI, mirrored: mirrored, ending: Ending(onEnd)) }
         session.watchMonitor()
         return session
     }
 
-    private init(reusing previous: ExtraScreen?, ending: Ending) throws {
+    private init(reusing previous: ExtraScreen?, hiDPI: Bool, mirrored: Bool, ending: Ending) throws {
         let dongle = try Dongle()
         do {
             _ = try dongle.begin()
@@ -69,10 +82,10 @@ public final class DisplaySession: @unchecked Sendable {
             // An earlier session may have crashed and left a picture up.
             try dongle.perform(.monitorPower, Packet.monitorPower(on: false, output: output, view: .first))
             try dongle.setMode(mode, on: output)
-            if let previous, previous.monitor == monitor, previous.mode == mode {
+            if let previous, previous.monitor == monitor, previous.mode == mode, previous.hiDPI == hiDPI {
                 screen = previous
             } else {
-                screen = try ExtraScreen(monitor: monitor, mode: mode)
+                screen = try ExtraScreen(monitor: monitor, mode: mode, hiDPI: hiDPI, mirrored: mirrored)
             }
             let sender = FrameSender(sink: dongle, mode: mode) { ending.report($0) }
             gate = PictureGate(monitor: .init(
@@ -111,6 +124,26 @@ public final class DisplaySession: @unchecked Sendable {
     /// Starts capturing, and turns the monitor on once it holds a whole new
     /// picture, unless forbidPicture() was called since allowPicture().
     public func resume() async throws {
+        try await capture()
+        _ = try await Self.onBlockingQueue { [gate] in try gate.light() }
+    }
+
+    /// Whether the screen was mirrored or changed size since the capture began.
+    public var needsRecapture: Bool { source != nil && screen.display.layout != capturedLayout }
+
+    /// Starts the capture again, with the monitor still on. A new capture begins
+    /// with a whole picture.
+    public func recapture() async throws {
+        await source?.stop()
+        // macOS may have blanked the display while it changed. The old capture
+        // can't report the end of that any more.
+        gate.setHidden(false)
+        try await capture()
+        _ = try await Self.onBlockingQueue { [gate] in try gate.light() }
+    }
+
+    private func capture() async throws {
+        capturedLayout = screen.display.layout
         let source = ScreenSource(
             onFrame: { [sender] in sender.submit($0, changed: $1) },
             onHidden: { [weak self] in self?.contentHidden($0) },
@@ -118,7 +151,6 @@ public final class DisplaySession: @unchecked Sendable {
         )
         self.source = source
         try await source.start(display: screen.display.id, mode: mode)
-        _ = try await Self.onBlockingQueue { [gate] in try gate.light() }
     }
 
     /// macOS blanked or suspended the display, or is about to show it again.
@@ -164,7 +196,7 @@ public final class DisplaySession: @unchecked Sendable {
 
     public var healthSummary: String { dongle.healthSummary }
 
-    public func takeStatistics() -> (frames: Int, video: Int, bytes: Int) { sender.takeStatistics() }
+    public var totals: SentTotals { sender.totals }
 
     /// Ends the session when the cable or the dongle is pulled.
     private func watchMonitor() {

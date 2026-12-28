@@ -19,7 +19,8 @@ final class ScreenSource {
     func start(display id: CGDirectDisplayID, mode: DisplayMode) async throws {
         // A new virtual display takes a moment to become ready.
         for _ in 0..<30 where IVDisplayStream.isAvailable {
-            if CGDisplayIsActive(id) != 0, let stream = DisplayStreamCapture(display: id, mode: mode, output: output), stream.start() {
+            // A mirrored display never counts as active.
+            if CGDisplayIsActive(id) != 0 || CGDisplayIsInMirrorSet(id) != 0, let stream = DisplayStreamCapture(display: id, mode: mode, output: output), stream.start() {
                 capture = stream
                 return
             }
