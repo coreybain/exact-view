@@ -3,6 +3,7 @@ import CoreGraphics
 import DisplayCore
 import Observation
 import ServiceManagement
+import SM768Protocol
 import SM768USB
 
 /// Keeps the extra display running whenever it can be, and says why when it can't.
@@ -14,7 +15,7 @@ final class DisplayController {
         case needsPermission
         case inUse(String)
         case connecting
-        case connected(name: String, detail: String)
+        case connected(name: String, mode: DisplayMode)
         case paused
         case failed(String)
     }
@@ -24,7 +25,10 @@ final class DisplayController {
     private(set) var status = Status.connecting {
         didSet { if status != oldValue { Log.write("\(status)") } }
     }
-    private(set) var cpuPercent: Int?
+    /// Only measured while someone can see it.
+    private(set) var stats: Stats?
+    private(set) var isMirrored: Bool
+    let hasLid = Lid.isClosed != nil
 
     var isOn: Bool {
         didSet {
@@ -33,6 +37,33 @@ final class DisplayController {
             retryAfter = .distantPast
             update()
         }
+    }
+
+    var showsStats: Bool {
+        didSet {
+            UserDefaults.standard.set(showsStats, forKey: "showsStats")
+            updateStatsTimer()
+        }
+    }
+
+    /// Changing this replaces the extra screen, so it goes dark for a few seconds.
+    var usesHiDPI: Bool {
+        didSet {
+            UserDefaults.standard.set(usesHiDPI, forKey: "usesHiDPI")
+            update()
+        }
+    }
+
+    var turnsOffWithLidClosed: Bool {
+        didSet {
+            UserDefaults.standard.set(turnsOffWithLidClosed, forKey: "turnsOffWithLidClosed")
+            checkLid()
+            update()
+        }
+    }
+
+    var panelIsOpen = false {
+        didSet { if panelIsOpen != oldValue { updateStatsTimer() } }
     }
 
     var opensAtLogin: Bool {
@@ -65,24 +96,35 @@ final class DisplayController {
     @ObservationIgnored private var isLocked = false
     @ObservationIgnored private var isSwitchedOut = false
     @ObservationIgnored private var screensAreAsleep = false
+    @ObservationIgnored private var isOffForLid = false
+    @ObservationIgnored private var isChangingMirroring = false
     @ObservationIgnored private var isQuitting = false
     @ObservationIgnored private var failures = 0
     @ObservationIgnored private var retryAfter = Date.distantPast
     @ObservationIgnored private var lastFailure = ""
     @ObservationIgnored private var askedForPermission = false
     @ObservationIgnored private var timer: Timer?
-    @ObservationIgnored private var panelMeter = CPUMeter()
-    @ObservationIgnored private var logMeter = CPUMeter()
+    @ObservationIgnored private var statsTimer: Timer?
+    @ObservationIgnored private var statsMeter = StatsMeter()
+    @ObservationIgnored private var logMeter = StatsMeter()
+    @ObservationIgnored private var overlay: StatsOverlay?
 
     init() {
         UserDefaults.standard.register(defaults: ["isOn": true])
         isOn = UserDefaults.standard.bool(forKey: "isOn")
+        showsStats = UserDefaults.standard.bool(forKey: "showsStats")
+        usesHiDPI = UserDefaults.standard.bool(forKey: "usesHiDPI")
+        turnsOffWithLidClosed = UserDefaults.standard.bool(forKey: "turnsOffWithLidClosed")
+        isMirrored = UserDefaults.standard.bool(forKey: "isMirrored")
         opensAtLogin = SMAppService.mainApp.status == .enabled
+        checkLid()
         watchLockAndSleep()
+        updateStatsTimer()
         // Finds a dongle that was plugged in, or freed by another app.
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.logStatistics()
+                self?.checkLid()
                 self?.update()
             }
         }
@@ -113,6 +155,17 @@ final class DisplayController {
         let system = DistributedNotificationCenter.default()
         observe(system, Notification.Name("com.apple.screenIsLocked")) { $0.isLocked = true }
         observe(system, Notification.Name("com.apple.screenIsUnlocked")) { $0.isLocked = false }
+        observe(.default, NSApplication.didChangeScreenParametersNotification) { $0.checkMirroring() }
+    }
+
+    private func checkLid() { isOffForLid = turnsOffWithLidClosed && Lid.isClosed == true }
+
+    /// It can change in Display Settings too. The last choice is used again the
+    /// next time the monitor connects.
+    private func checkMirroring() {
+        guard let session, !isChangingMirroring, session.screen.isMirrored != isMirrored else { return }
+        isMirrored.toggle()
+        UserDefaults.standard.set(isMirrored, forKey: "isMirrored")
     }
 
     /// Brings the display in line with what's wanted. Safe to call at any time.
@@ -135,7 +188,7 @@ final class DisplayController {
         }
     }
 
-    private var mustHidePicture: Bool { isLocked || isSwitchedOut || screensAreAsleep }
+    private var mustHidePicture: Bool { isLocked || isSwitchedOut || screensAreAsleep || isOffForLid }
     private var wantsPicture: Bool { isOn && !isQuitting && !mustHidePicture }
 
     /// Only ever runs inside `worker`, so nothing here overlaps.
@@ -154,6 +207,11 @@ final class DisplayController {
                 self.session = nil
                 await session.stop()
                 if !isQuitting { status = .off }
+            } else if session.screen.hiDPI != usesHiDPI {
+                self.session = nil
+                status = .connecting
+                await session.stop()
+                needsAnotherPass = true
             } else if pictureIsOn, pictureWasForbidden {
                 pictureIsOn = false
                 try await session.pause()
@@ -171,6 +229,8 @@ final class DisplayController {
                 spareScreen = nil
                 Log.write(session.showsEveryWindow ? "showing every window" : "fallback capture: private windows are missing")
                 show(session)
+            } else if session.needsRecapture, !isChangingMirroring {
+                try await session.recapture()
             }
         } catch { await fail(error) }
     }
@@ -195,12 +255,14 @@ final class DisplayController {
             return status = .inUse(owner.contains("InstantV") ? "InstantView" : "another app")
         }
         guard Date() >= retryAfter else { return status = .failed(lastFailure) }
+        // Two screens for the same monitor would confuse macOS.
+        if spareScreen?.screen.hiDPI != usesHiDPI { spareScreen = nil }
         status = .connecting
         generation += 1
         pictureIsOn = false
         hasShownPicture = false
         do {
-            session = try await DisplaySession.open(reusing: spareScreen?.screen) { [weak self, generation] error in
+            session = try await DisplaySession.open(reusing: spareScreen?.screen, hiDPI: usesHiDPI, mirrored: isMirrored) { [weak self, generation] error in
                 Task { @MainActor in
                     self?.pendingFailure = (generation, error)
                     self?.update()
@@ -211,10 +273,8 @@ final class DisplayController {
     }
 
     private func show(_ session: DisplaySession) {
-        status = .connected(
-            name: session.monitor.name,
-            detail: "\(session.mode.width) × \(session.mode.height), \(session.mode.refreshRate) Hz"
-        )
+        status = .connected(name: session.monitor.name, mode: session.mode)
+        checkMirroring()
     }
 
     private func fail(_ error: Error) async {
@@ -245,6 +305,23 @@ final class DisplayController {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Displays-Settings.extension")!)
     }
 
+    func openHelp() {
+        NSWorkspace.shared.open(URL(string: "https://github.com/coreybain/exact-view#readme")!)
+    }
+
+    func setMirrored(_ mirrored: Bool) {
+        guard let screen = session?.screen, !isChangingMirroring else { return }
+        isMirrored = mirrored // At once, so the control doesn't jump back.
+        isChangingMirroring = true
+        Task {
+            await Task.detached { screen.setMirrored(mirrored) }.value
+            isChangingMirroring = false
+            UserDefaults.standard.set(isMirrored, forKey: "isMirrored")
+            checkMirroring()
+            update()
+        }
+    }
+
     /// Turns the monitor off cleanly before the app quits.
     func shutDown() async {
         isQuitting = true
@@ -253,32 +330,40 @@ final class DisplayController {
         while let worker { await worker.value }
     }
 
+    // MARK: Stats
+
+    private func updateStatsTimer() {
+        if panelIsOpen || showsStats, statsTimer == nil {
+            statsMeter = StatsMeter()
+            let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.refreshStats() } }
+            RunLoop.main.add(timer, forMode: .common) // Also while a control is held down.
+            statsTimer = timer
+        } else if !panelIsOpen, !showsStats {
+            statsTimer?.invalidate()
+            statsTimer = nil
+        }
+        refreshStats()
+    }
+
+    private func refreshStats() {
+        guard statsTimer != nil, let session, case .connected = status else {
+            stats = nil
+            overlay?.hide()
+            return
+        }
+        // The first reading only sets the starting point.
+        if let new = statsMeter.read(session.totals), new != stats { stats = new }
+        if showsStats {
+            if overlay == nil { overlay = StatsOverlay(controller: self) }
+            overlay?.show(on: session.screen.visibleID)
+        } else {
+            overlay?.hide()
+        }
+    }
+
     /// For tuning: `defaults write com.coreybaines.exact-view logStatistics -bool true`
     private func logStatistics() {
-        guard UserDefaults.standard.bool(forKey: "logStatistics"), let session else { return }
-        let (frames, video, bytes) = session.takeStatistics()
-        let cpu = logMeter.percent()
-        if frames > 0 { Log.write("last 2 s: \(frames) frames, \(video) as video, \(bytes / 1000) KB, \(cpu ?? 0)% CPU") }
-    }
-
-    /// Call while the panel is open. Changing the figure redraws the menu, which
-    /// costs more than measuring it.
-    func refreshCPU() {
-        let percent = panelMeter.percent()
-        if percent != cpuPercent { cpuPercent = percent }
-    }
-}
-
-/// This app's share of one CPU core between calls.
-private struct CPUMeter {
-    private var last: (time: Double, at: Date)?
-
-    mutating func percent() -> Int? {
-        var usage = rusage()
-        getrusage(RUSAGE_SELF, &usage)
-        let time = Double(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) + Double(usage.ru_utime.tv_usec + usage.ru_stime.tv_usec) / 1e6
-        defer { last = (time, Date()) }
-        guard let last else { return nil }
-        return Int((100 * (time - last.time) / max(Date().timeIntervalSince(last.at), 0.1)).rounded())
+        guard UserDefaults.standard.bool(forKey: "logStatistics"), let session, let stats = logMeter.read(session.totals), stats.framesPerSecond > 0 else { return }
+        Log.write("\(stats.framesPerSecond) frames/s, \(stats.pictureTitle), \(stats.usbTitle) MB/s, \(stats.cpuPercent)% CPU")
     }
 }

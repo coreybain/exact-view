@@ -38,16 +38,23 @@ more noise on top.
   all arrive uncompressed.
 - **Smooth dragging.** A big window moves at 60 frames a second. While it moves, colour has
   half the detail. Exact pixels return about 0.15 seconds after it stops.
+- **Extend or mirror.** Use the monitor as extra space, or show the main screen's picture
+  on it too.
+- **HiDPI.** Everything is drawn twice as big and still matches the monitor pixel for pixel.
+  It suits 1440p and 4K monitors. On a 1080p one it leaves room for 960 x 540.
+- **Live stats.** A small strip on the monitor shows the picture mode, frames a second, USB
+  traffic and CPU use. It's off until you turn it on.
+- **Follows the lid.** The monitor can turn off while your MacBook's lid is closed.
 - **Screenshot tools work.** Crosshairs and other overlays that apps hide from screen
   recording still show up, as they do on a normal monitor.
 - **Built to keep your screen private.** The app turns the monitor off when your Mac locks,
-  sleeps or switches user. Its tests cover that, but nobody has checked it on a real monitor
-  yet. If the app crashes, the dongle clears the picture by itself in about 3 seconds.
+  sleeps or switches user, and back on when you return. If the app crashes, the dongle clears
+  the picture by itself in about 3 seconds.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/menu-dark.png">
-    <img src="docs/images/menu-light.png" width="298" alt="The menu: BenQ GC2870, 1920 x 1080 at 60 Hz, exact pixels when still, 1% CPU">
+    <img src="docs/images/menu-light.png" width="358" alt="The menu: monitor name and size, live stats, extend or mirror, stats on screen, HiDPI, lid and login options">
   </picture>
 </p>
 
@@ -84,7 +91,9 @@ So far it has run on **one dongle, one monitor and one Mac**. Here is what to ex
 | Dongles with ID `090c:0760` or `090c:0765` | Not detected, though InstantView supports them |
 | macOS 15 and 26 | Should run, not tested |
 | Intel Macs | Not tested |
-| Rotation and mirroring | Not supported |
+| Mirroring and HiDPI | Pass tests with a simulated dongle, not tried on a real one yet |
+| Turning off with the lid closed | Not tested |
+| Rotation | Not supported |
 
 ## Install
 

@@ -5,7 +5,10 @@
 set -euo pipefail
 cd "${0:A:h}/.."
 app="dist/Exact View.app"
-swift build -c release --product ExactView
+# SwiftPM stamps the oldest supported macOS as the SDK. macOS then treats this as
+# an old app and gives its menu square corners, so stamp the real one.
+sdk=$(xcrun --sdk macosx --show-sdk-version)
+swift build -c release --product ExactView -Xlinker -platform_version -Xlinker macos -Xlinker 15.0 -Xlinker "$sdk"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS"
 cp .build/release/ExactView "$app/Contents/MacOS/Exact View"
@@ -19,8 +22,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 	<key>CFBundleIdentifier</key><string>com.coreybaines.exact-view</string>
 	<key>CFBundleName</key><string>Exact View</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
-	<key>CFBundleShortVersionString</key><string>0.1.0</string>
-	<key>CFBundleVersion</key><string>1</string>
+	<key>CFBundleShortVersionString</key><string>0.2.0</string>
+	<key>CFBundleVersion</key><string>2</string>
 	<key>LSMinimumSystemVersion</key><string>15.0</string>
 	<key>LSUIElement</key><true/>
 </dict>

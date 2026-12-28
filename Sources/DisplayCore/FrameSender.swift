@@ -12,6 +12,16 @@ protocol FrameSink: AnyObject {
 
 extension Dongle: FrameSink {}
 
+/// Everything sent since a session began.
+public struct SentTotals: Equatable, Sendable {
+    public var frames = 0
+    /// How many of them went to the video plane.
+    public var videoFrames = 0
+    public var bytes = 0
+
+    public init() {}
+}
+
 /// Sends the newest picture to the dongle, on one of its two planes.
 ///
 /// The RGB plane shows changed pixels exactly as captured. They are drawn over the
@@ -93,9 +103,7 @@ final class FrameSender: @unchecked Sendable {
     private let pieces = Pool(count: FrameSender.maxPacketsInFlight, byteCapacity: FrameSender.bufferSize)
     /// A spare, so a new frame can be compared with the last one sent.
     private let videoFrames: Pool
-    private var bytesSent = 0
-    private var framesSent = 0
-    private var videoFramesSent = 0
+    private var sent = SentTotals()
 
     // Only the sending thread touches these.
     /// What the RGB plane holds, shown or not.
@@ -172,15 +180,7 @@ final class FrameSender: @unchecked Sendable {
         condition.unlock()
     }
 
-    /// Frames and bytes sent since the last call, and how many went to the video plane.
-    func takeStatistics() -> (frames: Int, video: Int, bytes: Int) {
-        condition.lock()
-        defer {
-            (framesSent, videoFramesSent, bytesSent) = (0, 0, 0)
-            condition.unlock()
-        }
-        return (framesSent, videoFramesSent, bytesSent)
-    }
+    var totals: SentTotals { condition.withLock { sent } }
 
     // MARK: Sending thread
 
@@ -248,8 +248,8 @@ final class FrameSender: @unchecked Sendable {
             if isMoving, let converter { try startMoving(work.frame, tiles, pixels, converter) } else { try sendExact(tiles, pixels) }
         }
         condition.lock()
-        framesSent += 1
-        if movement != nil { videoFramesSent += 1 }
+        sent.frames += 1
+        if movement != nil { sent.videoFrames += 1 }
         if work.isFull, !needsFullFrame { fullFrameIndex = frameIndex }
         condition.broadcast()
         condition.unlock()
@@ -377,7 +377,7 @@ final class FrameSender: @unchecked Sendable {
         try sink.enqueue(packet) { [self] error in
             condition.lock()
             pool.free.append(packet)
-            bytesSent += bytes
+            sent.bytes += bytes
             if failure == nil { failure = error }
             condition.broadcast()
             condition.unlock()

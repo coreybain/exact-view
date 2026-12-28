@@ -144,6 +144,19 @@ time and falls back to ScreenCaptureKit. The log says which one is in use.
 The live test in `LiveCaptureTests.swift` covers this and exact colours. It needs an
 unlocked Mac with Screen Recording permission. It passed on a second Mac on 28 December 2026.
 
+## Sizes, HiDPI and mirroring
+
+Found with simulated monitors on macOS 27.0, on 29 December 2026:
+
+- macOS adds sizes of its own to a virtual display and may start with one. On a 4K monitor it
+  picked 1920 x 1080 and scaled it up. With HiDPI on, 1440p and 4K monitors started at sizes
+  that don't match their pixels. So the app picks the size itself.
+- A mirrored display never counts as active (`CGDisplayIsActive`), but it can be captured.
+- When mirroring starts, the changed areas macOS reports leave out the black bars beside the
+  picture. The app starts a new capture whenever the size or the mirrored screen changes.
+- SwiftPM stamps the oldest supported macOS as the app's SDK version. macOS 27 then draws the
+  menu in an old style with square corners, so `scripts/package.sh` stamps the real one.
+
 ## Privacy
 
 The dongle keeps showing the last picture until told otherwise, so the app turns the
@@ -213,6 +226,8 @@ Dragged on the BenQ, this held 60 frames a second and the switch wasn't noticeab
 
 ## Not tested on a dongle
 
-1. Anything but one 1080p monitor at 60 Hz on one dock. The app only uses the first view, so a
+1. HiDPI, mirroring and turning off with the lid. HiDPI and mirroring pass tests with a
+   simulated dongle.
+2. Anything but one 1080p monitor at 60 Hz on one dock. The app only uses the first view, so a
    second monitor stays dark.
-2. Dongles with the USB IDs `090c:0760` and `090c:0765`. InstantView looks for them too.
+3. Dongles with the USB IDs `090c:0760` and `090c:0765`. InstantView looks for them too.
