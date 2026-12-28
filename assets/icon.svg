@@ -1,4 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#db2777"/>
-  <text x="32" y="32" dy="0.35em" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="26" font-weight="600" fill="#ffffff">IV</text>
+  <defs>
+    <linearGradient id="back" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#38a3ff"/>
+      <stop offset="1" stop-color="#0a5fe0"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#back)"/>
+  <rect x="9" y="15" width="35" height="24" rx="3.5" fill="#fff" fill-opacity=".55"/>
+  <path d="M23 39h7v5h5a1.5 1.5 0 0 1 0 3H18a1.5 1.5 0 0 1 0-3h5z" fill="#fff" fill-opacity=".55"/>
+  <rect x="28" y="25" width="28" height="19.500" rx="3.500" fill="#fff" stroke="#1673ee" stroke-width="2.500"/>
+  <path d="M39 45.500h6v3.500h3.500a1.400 1.400 0 0 1 0 2.800h-13a1.400 1.400 0 0 1 0-2.800H39z" fill="#fff"/>
 </svg>
